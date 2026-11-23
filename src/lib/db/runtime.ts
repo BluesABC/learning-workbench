@@ -1,0 +1,8 @@
+// This module is shared with the standalone worker; do not import Next.js request APIs here.
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../../prisma/generated/client';
+const globalDb = globalThis as unknown as { prisma?: PrismaClient };
+export const db =
+  globalDb.prisma ??
+  new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+if (process.env.NODE_ENV !== 'production') globalDb.prisma = db;

@@ -1,0 +1,23 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+coverage/
+playwright-report/
+test-results/
+*.log
+
+*.tsbuildinfo
+next-env.d.ts
+
+
+prisma/generated/
+
+.local/
+
+# Local design output and database/deployment archives
+.taste-skill/
+*.dump
+*.sql.gz
+*.tgz

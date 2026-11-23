@@ -1,0 +1,298 @@
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String              @id
+  name          String
+  email         String              @unique
+  emailVerified Boolean             @default(false)
+  image         String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  documents     Document[]
+  plans         Plan[]
+  checkins      DailyCheckin[]
+  focusSessions FocusSession[]
+  conversations Conversation[]
+  proposals     Proposal[]
+  memories      UserMemory[]
+  agentRuns     AgentRun[]
+  knowledge     KnowledgeDocument[]
+  jobs          Job[]
+  notifications Notification[]
+  chatMessages  ChatMessage[]
+  planImports   PlanImport[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+model Document {
+  id        String             @id @default(cuid())
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  content   String             @default("")
+  version   Int                @default(1)
+  revisions DocumentRevision[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@index([userId, updatedAt])
+  @@map("documents")
+}
+
+model Plan {
+  markdown    String   @default("")
+  status      String   @default("active")
+  description String   @default("")
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  tasks       Task[]
+  createdAt   DateTime @default(now())
+}
+
+model Task {
+  dueOn       String?
+  priority    String    @default("normal")
+  id          String    @id @default(cuid())
+  planId      String
+  plan        Plan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  title       String
+  done        Boolean   @default(false)
+  completedAt DateTime?
+}
+
+model DailyCheckin {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day    String
+
+  @@unique([userId, day])
+}
+
+model FocusSession {
+  mode String @default("focus")
+  targetSeconds Int?
+  pausedAt         DateTime?
+  segmentStartedAt DateTime?
+  status           String    @default("running")
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startedAt        DateTime  @default(now())
+  endedAt          DateTime?
+  seconds          Int       @default(0)
+}
+
+model DocumentRevision {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  version    Int
+  title      String
+  content    String
+  createdAt  DateTime @default(now())
+
+  @@unique([documentId, version])
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  createdAt      DateTime     @default(now())
+}
+
+model Proposal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  payload   Json
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+}
+
+model UserMemory {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model AgentRun {
+  id          String          @id @default(cuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      String          @default("running")
+  model       String
+  tokens      Int             @default(0)
+  error       String?
+  startedAt   DateTime        @default(now())
+  completedAt DateTime?
+  tools       ToolExecution[]
+}
+
+model ToolExecution {
+  id         String   @id @default(cuid())
+  runId      String
+  run        AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  name       String
+  status     String
+  durationMs Int
+  createdAt  DateTime @default(now())
+}
+
+model KnowledgeDocument {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  content   String
+  status    String           @default("queued")
+  error     String?
+  chunks    KnowledgeChunk[]
+  createdAt DateTime         @default(now())
+}
+
+model KnowledgeChunk {
+  id             String                       @id @default(cuid())
+  documentId     String
+  document       KnowledgeDocument            @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  position       Int
+  content        String
+  embedding      Unsupported("vector(1024)")?
+  embeddingModel String?
+
+  @@unique([documentId, position])
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key         String    @unique
+  kind        String
+  payload     Json
+  status      String    @default("queued")
+  attempts    Int       @default(0)
+  availableAt DateTime  @default(now())
+  leaseUntil  DateTime?
+  leaseToken  String?
+  error       String?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, availableAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String   @unique
+  title     String
+  content   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model PlanImport {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  filename  String
+  markdown  String
+  payload   Json
+  status    String   @default("pending")
+  planId    String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model ChatMessage {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId  String
+  content   String
+  replyToId String?
+  replyTo   ChatMessage?  @relation("ChatReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   ChatMessage[] @relation("ChatReplies")
+  createdAt DateTime      @default(now())
+
+  @@unique([userId, clientId])
+  @@index([createdAt, id])
+}
