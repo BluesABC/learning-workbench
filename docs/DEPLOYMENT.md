@@ -63,3 +63,6 @@ docker compose up -d --no-deps --force-recreate app worker
 ## GitHub 与配置
 
 仓库仅保存代码、迁移、空配置模板和说明。`.env`、构建缓存、依赖、测试产物、临时脚本和数据库备份不上传。GitHub Actions 使用测试专用数据库和协议夹具，不使用生产模型密钥，不自动部署生产服务器。
+
+
+2026-12-08 更新：自动交付配置见[CI/CD](CI-CD.md)。替代上文“不会自动部署”的历史默认：仅受保护main且DEPLOY_ENABLED=true才自动发布；首次仍关闭，PR永不部署。数据库版本差异阻断发布，现有私有.env与数据卷沿用。
