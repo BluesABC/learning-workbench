@@ -49,24 +49,23 @@ jobs:
     needs: check
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - run: |
           docker build -t learning-workbench:ci .
           bash ci/security.sh images learning-workbench:ci
-          python3 ci/package_release.py learning-workbench "$GITHUB_SHA"
-      - name: Encrypt release bundle
+      - name: Publish immutable images to private registry
         env:
-          RELEASE_BUNDLE_KEY: ${{ secrets.RELEASE_BUNDLE_KEY }}
-        run: |
-          test -n "$RELEASE_BUNDLE_KEY"
-          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -in build/release/images.tar.gz -out build/release/images.tar.gz.enc -pass env:RELEASE_BUNDLE_KEY
-          rm build/release/images.tar.gz
+          REGISTRY_HOST: ${{ vars.REGISTRY_HOST }}
+          REGISTRY_REPOSITORY: ${{ vars.REGISTRY_REPOSITORY }}
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: python3 ci/package_release.py learning-workbench "$GITHUB_SHA" --registry
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: release-${{ github.sha }}
-          path: build/release/
+          path: build/release/release.json
           retention-days: 7
   deploy:
     needs: release
