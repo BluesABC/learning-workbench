@@ -40,6 +40,14 @@ jobs:
       - run: npm run db:deploy
       - run: npx playwright install --with-deps chromium
       - run: npm run check
+      - name: Verify the production container
+        run: |
+          docker build -t learning-workbench:ci .
+          docker run -d --name learning-release-smoke --network host \
+            -e DATABASE_URL -e BETTER_AUTH_SECRET -e BETTER_AUTH_URL learning-workbench:ci
+          trap 'docker rm -f learning-release-smoke >/dev/null' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 \
+            http://127.0.0.1:3000/api/health
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: failure()
         with:
@@ -49,7 +57,7 @@ jobs:
     needs: check
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - run: |
