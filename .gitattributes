@@ -4,3 +4,6 @@
 *.jpeg binary
 *.pdf binary
 *.docx binary
+prisma/migrations/20261101060000_pgvector/migration.sql -text
+prisma/migrations/20261101100000_chat_and_markdown_plans/migration.sql -text
+prisma/migrations/20261121090000_pomodoro_modes/migration.sql -text
