@@ -7,3 +7,19 @@ node_modules
 .local
 test-results
 playwright-report
+
+# Host-generated files and delivery-only material are not build inputs.
+prisma/generated
+**/__pycache__
+*.tsbuildinfo
+next-env.d.ts
+coverage
+*.log
+.taste-skill
+*.dump
+*.sql.gz
+*.tgz
+.github
+.agents
+ci
+docs
